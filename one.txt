@@ -1,0 +1,281 @@
+1) SOLID Refactoring on a monolithic OrderProcessor class
+
+interface Validator { boolean check(String type); }
+class BasicValidator implements Validator {
+    public boolean check(String type) { return type != null && !type.isEmpty(); }
+}
+
+interface Calculator { double calc(double base); }
+class TaxCalculator implements Calculator {
+    public double calc(double base) { return base * 1.18; }
+}
+
+interface Repository { void save(String type, double amt); }
+class FileRepo implements Repository {
+    public void save(String type, double amt) { System.out.println(type + " saved: Rs." + amt); }
+}
+
+interface OrderType { double base(); }
+class Online implements OrderType { public double base() { return 1000; } }
+class Store implements OrderType { public double base() { return 800; } }
+
+class OrderProcessor {
+    Validator v; Calculator c; Repository r;
+    OrderProcessor(Validator v, Calculator c, Repository r){ this.v=v; this.c=c; this.r=r; }
+    void process(String type, OrderType o){
+        if(v.check(type)) r.save(type, c.calc(o.base()));
+        else System.out.println("Invalid order!");
+    }
+}
+
+public class SolidOrder {
+    public static void main(String[] a){
+        OrderProcessor p = new OrderProcessor(new BasicValidator(), new TaxCalculator(), new FileRepo());
+        p.process("Online Order", new Online());
+        p.process("Store Order", new Store());
+    }
+}
+
+
+2) Bridge Design Pattern
+
+interface Manufacture { void work(); }
+class Produce implements Manufacture {
+    public void work() { System.out.println("Producing parts"); }
+}
+class Assemble implements Manufacture {
+    public void work() { System.out.println("Assembling vehicle"); }
+}
+abstract class Vehicle {
+    protected Manufacture m1, m2;
+    Vehicle(Manufacture m1, Manufacture m2){ this.m1=m1; this.m2=m2; }
+    abstract void manufacture();
+}
+class Car extends Vehicle {
+    Car(Manufacture m1, Manufacture m2){ super(m1,m2); }
+    void manufacture(){
+        System.out.print("Car -> ");
+        m1.work(); m2.work();
+    }
+}
+class Bike extends Vehicle {
+    Bike(Manufacture m1, Manufacture m2){ super(m1,m2); }
+    void manufacture(){
+        System.out.print("Bike -> ");
+        m1.work(); m2.work();
+    }
+}
+public class BridgePatternTest {
+    public static void main(String[] args) {
+        Vehicle car = new Car(new Produce(), new Assemble());
+        car.manufacture();
+        Vehicle bike = new Bike(new Produce(), new Assemble());
+        bike.manufacture();
+    }
+}
+
+
+3) Decorator Design Pattern
+
+interface Coffee { String getDescription(); double getCost(); }
+class BasicCoffee implements Coffee {
+    public String getDescription() { return "Basic Coffee"; }
+    public double getCost() { return 50; }
+}
+abstract class CoffeeDecorator implements Coffee {
+    protected Coffee coffee;
+    CoffeeDecorator(Coffee coffee){ this.coffee = coffee; }
+}
+class MilkDecorator extends CoffeeDecorator {
+    MilkDecorator(Coffee c){ super(c); }
+    public String getDescription(){ return coffee.getDescription() + ", Milk"; }
+    public double getCost(){ return coffee.getCost() + 10; }
+}
+class SugarDecorator extends CoffeeDecorator {
+    SugarDecorator(Coffee c){ super(c); }
+    public String getDescription(){ return coffee.getDescription() + ", Sugar"; }
+    public double getCost(){ return coffee.getCost() + 5; }
+}
+class SyrupDecorator extends CoffeeDecorator {
+    SyrupDecorator(Coffee c){ super(c); }
+    public String getDescription(){ return coffee.getDescription() + ", Syrup"; }
+    public double getCost(){ return coffee.getCost() + 15; }
+}
+public class DecoratorCoffee {
+    public static void main(String[] args) {
+        Coffee coffee = new BasicCoffee();
+        coffee = new MilkDecorator(new SugarDecorator(new SyrupDecorator(coffee)));
+        System.out.println("Order: " + coffee.getDescription());
+        System.out.println("Total Cost: Rs." + coffee.getCost());
+    }
+}
+
+
+//4) Factory Method Pattern for PizzaStore
+
+abstract class Pizza { abstract void prepare(); }
+class NYCheesePizza extends Pizza {
+    void prepare() { System.out.println("Preparing NY Style Cheese Pizza"); }
+}
+class ChicagoVeggiePizza extends Pizza {
+    void prepare() { System.out.println("Preparing Chicago Style Veggie Pizza"); }
+}
+abstract class PizzaStore {
+    abstract Pizza createPizza(String type);
+    void orderPizza(String type) {
+        Pizza p = createPizza(type);
+        p.prepare();
+        System.out.println("Baking and serving...\n");
+    }
+}
+class NYPizzaStore extends PizzaStore {
+    Pizza createPizza(String type) {
+        if (type.equalsIgnoreCase("cheese")) return new NYCheesePizza();
+        return null;
+    }
+}
+class ChicagoPizzaStore extends PizzaStore {
+    Pizza createPizza(String type) {
+        if (type.equalsIgnoreCase("veggie")) return new ChicagoVeggiePizza();
+        return null;
+    }
+}
+public class FactoryPizza {
+    public static void main(String[] args) {
+        PizzaStore ny = new NYPizzaStore();
+        ny.orderPizza("cheese");
+        PizzaStore chi = new ChicagoPizzaStore();
+        chi.orderPizza("veggie");
+    }
+}
+
+
+//5)Observer Design Pattern
+
+import java.util.*;
+interface Display {
+    void update(float temp);
+}
+class WeatherStation {
+    private List<Display> displays = new ArrayList<>();
+    private float temperature;
+
+    void addDisplay(Display d) { displays.add(d); }
+    void setTemperature(float t) {
+        temperature = t;
+        notifyDisplays();
+    }
+    void notifyDisplays() {
+        for (Display d : displays)
+            d.update(temperature);
+    }
+}
+class PhoneDisplay implements Display {
+    public void update(float temp) {
+        System.out.println("Phone Display: Temp = " + temp + "°C");
+    }
+}
+class TVDisplay implements Display {
+    public void update(float temp) {
+        System.out.println("TV Display: Temp = " + temp + "°C");
+    }
+}
+public class WeatherObserver {
+    public static void main(String[] args) {
+        WeatherStation ws = new WeatherStation();
+        ws.addDisplay(new PhoneDisplay());
+        ws.addDisplay(new TVDisplay());
+        ws.setTemperature(28.5f);
+        ws.setTemperature(31.0f);
+    }
+}
+
+
+6) command design pattern
+
+
+import java.util.*;
+
+interface Command { void execute(); void undo(); }
+
+class Light {
+    void on(){ System.out.println("Light ON"); }
+    void off(){ System.out.println("Light OFF"); }
+}
+class Fan {
+    void start(){ System.out.println("Fan STARTED"); }
+    void stop(){ System.out.println("Fan STOPPED"); }
+}
+
+class LightOn implements Command {
+    Light l; LightOn(Light l){ this.l=l; }
+    public void execute(){ l.on(); } public void undo(){ l.off(); }
+}
+class LightOff implements Command {
+    Light l; LightOff(Light l){ this.l=l; }
+    public void execute(){ l.off(); } public void undo(){ l.on(); }
+}
+class FanStart implements Command {
+    Fan f; FanStart(Fan f){ this.f=f; }
+    public void execute(){ f.start(); } public void undo(){ f.stop(); }
+}
+
+class Remote {
+    Stack<Command> history=new Stack<>();
+    void press(Command c){ c.execute(); history.push(c); }
+    void undo(){ if(!history.isEmpty()) history.pop().undo(); }
+}
+
+public class HomeAutomation {
+    public static void main(String[] a){
+        Light l=new Light(); Fan f=new Fan(); Remote r=new Remote();
+        r.press(new LightOn(l));
+        r.press(new FanStart(f));
+        r.undo();
+        r.press(new LightOff(l));
+    }
+}
+
+//7) adapter design pattern 
+
+
+interface MediaPlayer { void play(String type, String file); }
+interface AdvancedMediaPlayer {
+    void playVlc(String file);
+    void playMp4(String file);
+}
+class VlcPlayer implements AdvancedMediaPlayer {
+    public void playVlc(String f){ System.out.println("Playing VLC: " + f); }
+    public void playMp4(String f){} 
+}
+class Mp4Player implements AdvancedMediaPlayer {
+    public void playMp4(String f){ System.out.println("Playing MP4: " + f); }
+    public void playVlc(String f){}  
+}
+
+class MediaAdapter implements MediaPlayer {
+    AdvancedMediaPlayer player;
+    MediaAdapter(String type){
+        if(type.equalsIgnoreCase("vlc")) player=new VlcPlayer();
+        else if(type.equalsIgnoreCase("mp4")) player=new Mp4Player();
+    }
+    public void play(String type, String file){
+  if(type.equalsIgnoreCase("vlc")) player.playVlc(file);
+        else if(type.equalsIgnoreCase("mp4")) player.playMp4(file);
+    }
+}
+class AudioPlayer implements MediaPlayer {
+    public void play(String type, String file){
+        if(type.equalsIgnoreCase("mp3"))
+            System.out.println("Playing MP3: " + file);
+        else new MediaAdapter(type).play(type, file);
+    }
+}
+public class AdapterPattern {
+    public static void main(String[] args){
+        AudioPlayer player = new AudioPlayer();
+        player.play("mp3", "song.mp3");
+        player.play("mp4", "video.mp4");
+        player.play("vlc", "movie.vlc");
+    }
+}
